@@ -1,35 +1,35 @@
-"""临时脚本:跑一次完整 paper → 笔记 流程,看输出。
-
-用法:
-    python scripts/check_composer.py 2506.05328
-    python scripts/check_composer.py  # 默认用 Transformer 论文
-"""
+"""端到端测试:论文 → 深读 → 小红书草稿 全链路。"""
 import asyncio
 import sys
 
 from autotuber.sources.arxiv import ArxivSource
 from autotuber.llm.router import build_router
-from autotuber.agents.content_composer.paper import PaperComposer
+from autotuber.agents.paper_reader.reader import PaperReader
+from autotuber.agents.content_composer.paper import XhsPaperComposer
 
 
 async def main():
     paper_id = sys.argv[1] if len(sys.argv) > 1 else "1706.03762"
     
-    # 1. 抓论文
     print(f"📥 抓取论文 {paper_id}...")
     paper = ArxivSource().fetch_by_id(paper_id)
     print(f"   → {paper.title[:60]}...\n")
     
-    # 2. 构建 composer
-    print("🔧 构建 composer...")
     router = build_router()
-    composer = PaperComposer(router)
     
-    # 3. 生成笔记
-    print("✨ 调用 LLM 生成笔记草稿(预计 10-20 秒)...\n")
-    draft = await composer.compose(paper)
+    # Phase 1: 深读
+    print("📖 Phase 1: 深度阅读论文...")
+    reader = PaperReader(router)
+    reading = await reader.read(paper)
+    print(f"   → 一句话: {reading.one_line_summary}")
+    print(f"   → 阅读成本: ¥{reading.cost_cny:.4f}\n")
     
-    # 4. 漂亮地打印
+    # Phase 2: 小红书改写
+    print("✨ Phase 2: 改写成小红书笔记...")
+    composer = XhsPaperComposer(router)
+    draft = await composer.compose(reading)
+    
+    # 输出
     print("=" * 70)
     print("📝 候选标题:")
     for i, t in enumerate(draft.title_candidates, 1):
