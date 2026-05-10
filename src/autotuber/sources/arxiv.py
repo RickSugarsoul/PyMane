@@ -12,23 +12,34 @@ import re
 from typing import Optional
 
 import arxiv
+from loguru import logger
 
 from autotuber.sources.base import BaseContentSource, Paper
+from autotuber.sources.cache import PaperCache
 
 
 class ArxivSource(BaseContentSource):
     """arXiv 论文源。"""
     
+    def __init__(self):
+        self._cache = PaperCache()
+
     @property
     def source_name(self) -> str:
         return "arxiv"
     
     def fetch_by_id(self, arxiv_id: str) -> Paper:
-        """根据 arxiv ID 抓取一篇论文的完整元数据。"""
+        """根据 arxiv ID 抓取一篇论文,优先走本地缓存。"""
         clean_id = self._normalize_id(arxiv_id)
         
-        # arxiv.Search 是同步的,results() 返回一个生成器
-        # 我们用 list(...) 拉取所有结果(这里只有 1 个)
+        # 先查缓存
+        cached = self._cache.get("arxiv", clean_id)
+        if cached is not None:
+            logger.info(f"📦 缓存命中: arxiv/{clean_id}")
+            return cached
+        
+        # 缓存未命中,调 API
+        logger.info(f"🌐 从 arxiv API 抓取: {clean_id}")
         client = arxiv.Client()
         search = arxiv.Search(id_list=[clean_id])
         results = list(client.results(search))
@@ -36,7 +47,13 @@ class ArxivSource(BaseContentSource):
         if not results:
             raise ValueError(f"未找到 arxiv ID: {clean_id}")
         
-        return self._convert(results[0])
+        paper = self._convert(results[0])
+        
+        # 写缓存
+        self._cache.put(paper)
+        logger.info(f"💾 已缓存: arxiv/{clean_id}")
+        
+        return paper
     
     def fetch_recent(
         self,
