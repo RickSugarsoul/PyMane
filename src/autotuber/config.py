@@ -12,6 +12,12 @@
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# 项目根目录(repo 顶层)
+# 本文件位于 src/autotuber/config.py:
+#   parents[0] = autotuber/
+#   parents[1] = src/
+#   parents[2] = 项目根
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     """项目运行时配置。
