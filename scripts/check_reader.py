@@ -5,6 +5,7 @@ import sys
 from autotuber.sources.arxiv import ArxivSource
 from autotuber.llm.router import build_router
 from autotuber.agents.paper_reader.reader import PaperReader
+from autotuber.utils.user_context import load_user_context
 
 
 async def main():
@@ -16,7 +17,11 @@ async def main():
     
     print("📖 开始深度阅读(预计 5-15 秒)...\n")
     reader = PaperReader(build_router())
-    reading = await reader.read(paper)
+    user_ctx = load_user_context()
+    if user_ctx:
+        print(f"📋 加载用户档案,长度 {len(user_ctx)} 字\n")
+    
+    reading = await reader.read(paper, user_context=user_ctx)
     
     print("=" * 70)
     print(f"📌 一句话: {reading.one_line_summary}\n")

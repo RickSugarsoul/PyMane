@@ -30,15 +30,17 @@ class PaperReader:
     def __init__(self, router: LLMRouter):
         self.router = router
         self._tpl_deep_read = (PROMPTS_DIR / "deep_read.txt").read_text(encoding="utf-8")
+        self._tpl_relevance = (PROMPTS_DIR / "relevance_assessment.txt").read_text(encoding="utf-8")
     
     async def read(
         self,
         paper: Paper,
-        user_context: Optional[str] = None,  # Phase C 用,现在忽略
+        user_context: Optional[str] = None,
     ) -> DeepReading:
-        """主入口。"""
+        """主入口。user_context 提供则额外生成 personal_relevance。"""
         logger.info(f"开始深度阅读: {paper.title[:50]}...")
         
+        # Step 1: 标准深读(无个性化)
         prompt = self._tpl_deep_read.format(
             title=paper.title,
             authors=", ".join(paper.authors[:5]),
@@ -50,17 +52,14 @@ class PaperReader:
         resp = await self.router.chat(
             ChatRequest(
                 messages=[ChatMessage(role="user", content=prompt)],
-                temperature=0.5,        # 客观理解用低温度
-                max_tokens=2000,        # 完整 JSON 比较长
+                temperature=0.5,
+                max_tokens=2000,
                 response_format="json",
             ),
             complexity=TaskComplexity.NORMAL,
         )
-        
-        # 解析 JSON
         data = self._parse_json(resp.content)
         
-        # 组装 DeepReading
         reading = DeepReading(
             paper_source=paper.source,
             paper_source_id=paper.source_id,
@@ -79,10 +78,49 @@ class PaperReader:
         
         logger.info(
             f"深读完成: {len(reading.key_contributions)} 个 contribution, "
-            f"raw_thoughts {len(reading.raw_thoughts)} 字, "
-            f"花费 ¥{reading.cost_cny:.4f}"
+            f"raw_thoughts {len(reading.raw_thoughts)} 字"
         )
+        
+        # Step 2(可选): 如果用户提供了研究档案,做相关性评估
+        if user_context:
+            relevance, extra_cost = await self._assess_relevance(
+                paper, reading, user_context
+            )
+            reading.personal_relevance = relevance
+            reading.cost_cny += extra_cost  # 累加成本
+            logger.info(f"相关性评估完成: {len(relevance)} 字, 额外成本 ¥{extra_cost:.4f}")
+        
+        logger.info(f"总成本 ¥{reading.cost_cny:.4f}")
         return reading
+    
+    async def _assess_relevance(
+        self,
+        paper: Paper,
+        reading: DeepReading,
+        user_context: str,
+    ) -> tuple[str, float]:
+        """生成 personal_relevance 段落。返回 (text, cost)。"""
+        contributions = "\n".join(f"- {c}" for c in reading.key_contributions)
+        
+        prompt = self._tpl_relevance.format(
+            user_context=user_context,
+            title=paper.title,
+            one_line_summary=reading.one_line_summary,
+            contributions=contributions,
+            methodology=reading.methodology,
+            results_highlight=reading.results_highlight,
+            raw_thoughts=reading.raw_thoughts,
+        )
+        
+        resp = await self.router.chat(
+            ChatRequest(
+                messages=[ChatMessage(role="user", content=prompt)],
+                temperature=0.6,
+                max_tokens=600,
+            ),
+            complexity=TaskComplexity.SIMPLE,
+        )
+        return resp.content.strip(), resp.cost_cny
     
     @staticmethod
     def _parse_json(text: str) -> dict:

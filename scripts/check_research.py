@@ -6,6 +6,7 @@ from autotuber.sources.arxiv import ArxivSource
 from autotuber.llm.router import build_router
 from autotuber.agents.paper_reader.reader import PaperReader
 from autotuber.agents.content_composer.research import ResearchComposer
+from autotuber.utils.user_context import load_user_context
 
 
 async def main():
@@ -19,7 +20,15 @@ async def main():
     # Phase 2: 深度阅读(调 LLM)
     print("📖 深度阅读论文(预计 5-15 秒)...")
     reader = PaperReader(build_router())
-    reading = await reader.read(paper)
+    # 自动加载用户研究档案(若存在)
+    user_ctx = load_user_context()
+    if user_ctx:
+        print(f"📋 加载用户档案,长度 {len(user_ctx)} 字\n")
+    else:
+        print("ℹ️  未找到用户档案,跳过个性化分析\n")
+    
+    print("📖 深度阅读论文(预计 5-15 秒)...")
+    reading = await reader.read(paper, user_context=user_ctx)
     print(f"   → 阅读成本: ¥{reading.cost_cny:.4f}\n")
     
     # Phase 3: 渲染报告(无 LLM,几乎瞬间完成)
