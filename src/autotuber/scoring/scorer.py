@@ -18,7 +18,7 @@ from autotuber.scoring.base import (
     ScoreCard, WEIGHTS_PUBLISHED, WEIGHTS_ARXIV_ONLY,
 )
 from autotuber.scoring.github_checker import (
-    extract_github_url, check_github_alive,
+    extract_github_signal, check_github_alive,
 )
 from autotuber.scoring.conference import detect_conference
 from autotuber.scoring.lab_matcher import match_top_labs
@@ -63,15 +63,23 @@ class PaperScorer:
         card.matched_labs = labs
         card.lab_score = 100.0 if labs else 0.0
         
-        # 3. GitHub 检查(异步 HTTP 调用)
-        github_url = extract_github_url(paper)
+        # 3. GitHub
+        from autotuber.scoring.github_checker import extract_github_signal
+
+        github_url, github_kind = extract_github_signal(paper)
         card.github_url = github_url
-        if github_url:
+
+        if github_kind == "repo":
+            # github.com/owner/repo —— 调 API 验证
             alive, err = await check_github_alive(github_url)
             card.github_alive = alive
-            card.github_score = 100.0 if alive else 30.0  # 有 URL 但挂了,给点保留分
+            card.github_score = 100.0 if alive else 30.0
             if err:
                 logger.warning(f"GitHub 检查 {github_url}: {err}")
+        elif github_kind == "pages":
+            # xxx.github.io —— 项目页存在,强信号但没验证,给 80
+            card.github_alive = True
+            card.github_score = 80.0
         else:
             card.github_score = 0.0
         

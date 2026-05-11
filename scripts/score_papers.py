@@ -58,6 +58,13 @@ def parse_args():
         help="from-library 模式下最多评分多少篇",
     )
     parser.add_argument("--threshold", type=int, default=60)
+
+    parser.add_argument("--package", default=None,
+                   help="使用哪个研究包打分(默认用 default 包)")
+
+    parser.add_argument("--top", type=int, default=None,
+                        help="无视阈值,只显示前 N 名(可与 --threshold 同用)")
+
     return parser.parse_args()
 
 
@@ -119,6 +126,19 @@ def collect_papers_from_args(args) -> tuple[list[Paper], list[str]]:
 
 async def main():
     args = parse_args()
+
+    from autotuber.packages.loader import load_package, load_default_package
+    try:
+        if args.package:
+            pkg = load_package(args.package)
+        else:
+            pkg = load_default_package()
+    except Exception as e:
+        print(f"❌ 加载包失败: {e}")
+        sys.exit(1)
+    
+    print(f"📦 研究包: {pkg.name}")
+    print(f"   核心论文 {len(pkg.core_paper_ids)} 篇 | 参考论文 {len(pkg.reference_paper_ids)} 篇")
     
     user_ctx = load_user_context()
     if not user_ctx:
@@ -165,7 +185,7 @@ async def main():
     json_path = OUTPUT_DIR / f"{timestamp}.json"
     md_path = OUTPUT_DIR / f"{timestamp}.md"
     save_json(cards, json_path)
-    save_markdown(cards, md_path, args.threshold)
+    save_markdown(cards, md_path, args.threshold, top_n=args.top)
     
     total_cost = sum(c.cost_cny for c in cards)
     pass_count = sum(1 for c in cards if c.pass_threshold)
@@ -181,25 +201,44 @@ def save_json(cards, path):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def save_markdown(cards, path, threshold):
+def save_markdown(cards, path, threshold, top_n=None):
     date_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-    passed = [c for c in cards if c.pass_threshold]
-    failed = [c for c in cards if not c.pass_threshold]
-    
     lines = [
         f"# 论文评分报告 · {date_str}", "",
-        f"阈值 ≥ {threshold} | 共 {len(cards)} 篇 | 通过 {len(passed)}", "",
     ]
-    if passed:
-        lines.append("## ✅ 通过阈值")
+    
+    if top_n is not None:
+        # Top-N 模式:无视阈值,前 N 名标推荐
+        top = cards[:top_n]
+        rest = cards[top_n:]
+        lines.append(f"⭐ Top {len(top)} | 总共评分 {len(cards)} 篇")
         lines.append("")
-        for i, c in enumerate(passed, 1):
-            lines.append(_format_card(c, rank=i, passed=True))
-    if failed:
-        lines.append("## ❌ 未通过阈值")
+        lines.append("## ⭐ 推荐(Top N)")
         lines.append("")
-        for i, c in enumerate(failed, 1):
-            lines.append(_format_card(c, rank=i, passed=False))
+        for i, c in enumerate(top, 1):
+            lines.append(_format_card(c, i, passed=True))
+        if rest:
+            lines.append("## 其余")
+            lines.append("")
+            for i, c in enumerate(rest, 1):
+                lines.append(_format_card(c, i, passed=False))
+    else:
+        # 原始阈值模式
+        passed = [c for c in cards if c.pass_threshold]
+        failed = [c for c in cards if not c.pass_threshold]
+        lines.append(f"阈值 ≥ {threshold} | 共 {len(cards)} 篇 | 通过 {len(passed)}")
+        lines.append("")
+        if passed:
+            lines.append("## ✅ 通过阈值")
+            lines.append("")
+            for i, c in enumerate(passed, 1):
+                lines.append(_format_card(c, i, True))
+        if failed:
+            lines.append("## ❌ 未通过阈值")
+            lines.append("")
+            for i, c in enumerate(failed, 1):
+                lines.append(_format_card(c, i, False))
+    
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
