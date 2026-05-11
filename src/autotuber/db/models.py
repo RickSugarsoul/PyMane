@@ -38,22 +38,39 @@ class Account(SQLModel, table=True):
 
 
 class Topic(SQLModel, table=True):
-    """选题/内容源表 —— 论文、热点、用户输入都存这里。
-    
-    'source' 字段区分来自哪：'arxiv' / 'manual_input' / 'trending_news' 等。
-    'raw_data' 存源特化的原始数据（JSON），不同 source 字段含义不同。
-    """
+    """选题/内容源表 —— 论文、热点、用户输入都存这里。"""
     __tablename__ = "topics"
     
     id: Optional[int] = Field(default=None, primary_key=True)
-    source: str
+    
+    # 来源识别(联合唯一)
+    source: str = Field(index=True)           # 'arxiv' / 'manual' / etc.
+    source_id: str = Field(index=True)        # 'arxiv ID' 等
+    
+    # 核心元数据(从 Paper 拷贝来的便于查询)
     title: str
-    summary: Optional[str] = None
-    url: Optional[str] = None
+    summary: Optional[str] = None             # = abstract
+    url: Optional[str] = None                 # = abs_url
+    
+    # 时间
+    published_at: Optional[datetime] = None
     fetched_at: datetime = Field(default_factory=datetime.utcnow)
-    raw_data: Optional[str] = None  # JSON
-    used_count: int = 0  # 这个 topic 被多少个 task 用过(防重)
-
+    discovered_at: datetime = Field(default_factory=datetime.utcnow)
+    
+    # 发现源(哪个 discovery agent 找到的)
+    discovered_via: str = "manual"            # 'hf_daily' / 'arxiv_latest' / 'manual'
+    
+    # 质量信号(quality_gate 的产物)
+    has_github: bool = False
+    github_url: Optional[str] = None
+    has_conference: bool = False
+    conference_name: Optional[str] = None
+    
+    # 完整 Paper JSON 备份(便于重建对象,免去再抓 arxiv)
+    raw_data: Optional[str] = None
+    
+    # 使用计数
+    used_count: int = 0
 
 class Task(SQLModel, table=True):
     """任务表 —— 每一次"生成一篇内容"是一个 task。
