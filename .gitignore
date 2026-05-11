@@ -40,13 +40,13 @@ data/
 *.db
 *.sqlite
 *.sqlite3
-# 但研究包是项目核心,不是临时数据,要进 git
-!data/user_context/
-!data/user_context/**
-
-# inputs/ 里的 .gitkeep 也保留(可选)
-!data/inputs/
+# === data/ 目录策略 ===
+# 缓存、输出、临时输入忽略,user_context 进 git
+data/cache/
+data/outputs/
+data/inputs/*
 !data/inputs/.gitkeep
+# data/user_context/ 不在 .gitignore 里 → git 默认跟踪
 
 # === Logs ===
 *.log
