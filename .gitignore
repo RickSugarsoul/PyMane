@@ -40,6 +40,13 @@ data/
 *.db
 *.sqlite
 *.sqlite3
+# 但研究包是项目核心,不是临时数据,要进 git
+!data/user_context/
+!data/user_context/**
+
+# inputs/ 里的 .gitkeep 也保留(可选)
+!data/inputs/
+!data/inputs/.gitkeep
 
 # === Logs ===
 *.log
