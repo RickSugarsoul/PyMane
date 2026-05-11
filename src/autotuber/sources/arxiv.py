@@ -20,9 +20,23 @@ from autotuber.sources.cache import PaperCache
 
 class ArxivSource(BaseContentSource):
     """arXiv 论文源。"""
+
+    _MIN_API_INTERVAL_SEC = 1.5   # 实际 API 调用间隔
+    _last_api_call_ts = 0.0       # 上一次实际调用的时间戳
     
     def __init__(self):
         self._cache = PaperCache()
+
+    @classmethod
+    def _throttle(cls):
+        """实际 API 调用前节流,避免被 arxiv 限流。"""
+        import time
+        now = time.time()
+        elapsed = now - cls._last_api_call_ts
+        if elapsed < cls._MIN_API_INTERVAL_SEC:
+            sleep_for = cls._MIN_API_INTERVAL_SEC - elapsed
+            time.sleep(sleep_for)
+        cls._last_api_call_ts = time.time()
 
     @property
     def source_name(self) -> str:
@@ -39,6 +53,9 @@ class ArxivSource(BaseContentSource):
             return cached
         
         # 缓存未命中,调 API
+        # 缓存未命中,真要打 API,先节流
+        self._throttle()
+        
         logger.info(f"🌐 从 arxiv API 抓取: {clean_id}")
         client = arxiv.Client()
         search = arxiv.Search(id_list=[clean_id])

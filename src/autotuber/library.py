@@ -12,6 +12,7 @@ from sqlmodel import select
 from autotuber.db.models import Topic, get_session
 from autotuber.sources.base import Paper
 
+from sqlalchemy import desc #asc?
 
 class PaperLibrary:
     """论文库的仓库类(Repository pattern)。"""
@@ -83,3 +84,52 @@ class PaperLibrary:
         with get_session() as s:
             stmt = select(Topic)
             return len(list(s.exec(stmt)))
+        
+    # ---- 评分相关 ----
+    
+    def list_unscored(self, limit: Optional[int] = None) -> list[Topic]:
+        """列出还没评分的论文(latest_score IS NULL),按发现时间倒序。"""
+        with get_session() as s:
+            stmt = (
+                select(Topic)
+                .where(Topic.latest_score.is_(None))
+                .order_by(Topic.discovered_at.desc())
+            )
+            if limit:
+                stmt = stmt.limit(limit)
+            return list(s.exec(stmt))
+    
+    def list_top_scored(self, limit: int = 10) -> list[Topic]:
+        """按评分倒序列出已评分的。"""
+        with get_session() as s:
+            stmt = (
+                select(Topic)
+                .where(Topic.latest_score.is_not(None))
+                .order_by(desc(Topic.latest_score))
+                .limit(limit)
+            )
+            return list(s.exec(stmt))
+    
+    def save_score(
+        self,
+        source: str,
+        source_id: str,
+        score: float,
+        reason: Optional[str] = None,
+    ) -> Optional[Topic]:
+        """更新论文的评分,返回更新后的 Topic。"""
+        with get_session() as s:
+            stmt = select(Topic).where(
+                Topic.source == source,
+                Topic.source_id == source_id,
+            )
+            topic = s.exec(stmt).first()
+            if topic is None:
+                return None
+            topic.latest_score = score
+            topic.latest_score_reason = reason
+            topic.scored_at = datetime.utcnow()
+            s.add(topic)
+            s.commit()
+            s.refresh(topic)
+        return topic

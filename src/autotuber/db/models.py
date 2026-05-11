@@ -68,6 +68,11 @@ class Topic(SQLModel, table=True):
     
     # 完整 Paper JSON 备份(便于重建对象,免去再抓 arxiv)
     raw_data: Optional[str] = None
+
+    # 评分缓存(单用户假设;多用户场景需单独 scores 表)
+    latest_score: Optional[float] = None
+    latest_score_reason: Optional[str] = None
+    scored_at: Optional[datetime] = None
     
     # 使用计数
     used_count: int = 0

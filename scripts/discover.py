@@ -18,8 +18,11 @@ async def main():
     print(f"📚 库当前论文数: {before}\n")
     
     # 启用发现源(E2 阶段加 ArxivLatestDiscovery)
+    from autotuber.discovery.arxiv_latest import ArxivLatestDiscovery
+    
     sources = [
         HfDailyDiscovery(),
+        ArxivLatestDiscovery(max_results=30, days_back=7),
     ]
     
     orchestrator = DiscoveryOrchestrator(sources, lib)
