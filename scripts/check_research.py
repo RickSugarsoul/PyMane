@@ -27,7 +27,6 @@ async def main():
     else:
         print("ℹ️  未找到用户档案,跳过个性化分析\n")
     
-    print("📖 深度阅读论文(预计 5-15 秒)...")
     reading = await reader.read(paper, user_context=user_ctx)
     print(f"   → 阅读成本: ¥{reading.cost_cny:.4f}\n")
     

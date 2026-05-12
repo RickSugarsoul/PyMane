@@ -65,6 +65,10 @@ def parse_args():
         "--top", type=int, default=None,
         help="无视阈值,只显示前 N 名",
     )
+    parser.add_argument(
+        "--rescore", action="store_true",
+        help="from-library 模式下也包括已评分的论文(重评)",
+    )
     return parser.parse_args()
 
 
@@ -87,7 +91,10 @@ def collect_papers(args) -> tuple[list[Paper], list[str]]:
     if args.from_library:
         # 模式 C
         lib = PaperLibrary()
-        topics = lib.list_unscored(limit=args.limit)
+        if args.rescore:
+            topics = lib.list_recent(limit=args.limit)   # 全部,包括已评分
+        else:
+            topics = lib.list_unscored(limit=args.limit) # 默认只未评分
         if not topics:
             print("📭 库里没有未评分的论文")
             return [], []

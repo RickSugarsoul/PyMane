@@ -1,0 +1,3 @@
+name = "agentic_rl"
+description = "智能体 + 强化学习:planning, tool use, multi-agent coordination"
+is_default = false

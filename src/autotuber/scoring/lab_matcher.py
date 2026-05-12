@@ -36,12 +36,10 @@ TOP_LABS = [
     "Zhejiang University", "ZJU", "浙江大学",
     "USTC", "Fudan", "复旦",
     "HKUST", "CUHK", "HKU",
-    "Harbin Institute of Technology",  # HIT 拼全,避免 'hit' 误命中
-    "Shandong University",             # SDU 同理
-    "Shandong University", "SDU", "山东大学", 
-    "Harbin Institute of Technology", "HIT", "哈尔滨工业大学",
-    "Qilu University of Technology", "QLU", "齐鲁工业大学",
-    "Shandong Computer Science Center", "SCSC", "山东省计算中心",
+    "Shandong University", "山东大学", 
+    "Harbin Institute of Technology", "哈尔滨工业大学",
+    "Qilu University of Technology", "齐鲁工业大学",
+    "Shandong Computer Science Center", "山东省计算中心",
     
     # 中科院体系
     "Chinese Academy of Sciences", "中国科学院", "中科院", "CASIA",

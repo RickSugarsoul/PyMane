@@ -1,0 +1,26 @@
+# arxiv 搜索关键词,一行一个
+# 短语用空格,会自动加引号(arxiv 用引号做精确匹配)
+# # 开头是注释,会跳过
+
+# 多模态 / 视频
+multimodal
+video understanding
+long video
+video LLM
+video reasoning
+
+# 音视频
+audio-visual
+audio visual
+
+#计数
+counting
+
+#细粒度
+fine-grained
+
+#多智能体
+multi-agent
+
+#智能体强化学习
+agentic RL

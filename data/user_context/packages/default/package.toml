@@ -1,0 +1,4 @@
+# 研究包元数据
+name = "default"
+description = "多模态视频问答 / 长视频建模 / 计数 / agentic RL"
+is_default = true

@@ -1,0 +1,20 @@
+# 智能体
+agent
+agentic
+multi-agent
+
+# 强化学习
+reinforcement learning
+RLHF
+GRPO
+process reward
+
+# 推理
+planning
+tool use
+reasoning
+chain-of-thought
+
+# 论文署名常见词
+language model agent
+LLM agent

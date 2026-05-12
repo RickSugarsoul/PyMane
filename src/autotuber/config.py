@@ -9,8 +9,18 @@
     print(settings.pg_host)
     print(settings.database_url)
 """
+
+
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from pathlib import Path
+from dotenv import load_dotenv
+
+# 显式把项目根的 .env 加载到 os.environ
+# (pydantic-settings 只装 Settings 对象,不写 os.environ,这里补一刀)
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(PROJECT_ROOT / ".env")
 
 # 项目根目录(repo 顶层)
 # 本文件位于 src/autotuber/config.py:

@@ -1,22 +1,22 @@
-"""加载用户研究背景文档。"""
-from pathlib import Path
+"""加载用户研究档案。
+
+为了向后兼容,load_user_context() 现在返回**默认包的完整 LLM context**。
+新代码应该直接用 packages.loader.load_default_package()。
+"""
 from typing import Optional
 
-from autotuber.config import PROJECT_ROOT
+from loguru import logger
 
 
-USER_CONTEXT_DIR = PROJECT_ROOT / "data" / "user_context"
-DEFAULT_PROFILE_PATH = USER_CONTEXT_DIR / "research_profile.md"
-
-
-def load_user_context(path: Optional[Path] = None) -> Optional[str]:
-    """读取用户研究档案。
+def load_user_context() -> Optional[str]:
+    """加载默认研究包的 LLM context 字符串。
     
-    默认读 data/user_context/research_profile.md。
-    文件不存在返回 None(用户可以选择不写,系统降级到无个性化模式)。
+    返回 None 表示包加载失败(脚本应该报错退出)。
     """
-    target = path or DEFAULT_PROFILE_PATH
-    if not target.exists():
+    try:
+        from autotuber.packages.loader import load_default_package
+        pkg = load_default_package()
+        return pkg.to_llm_context()
+    except Exception as e:
+        logger.error(f"加载默认包失败: {e}")
         return None
-    content = target.read_text(encoding="utf-8").strip()
-    return content if content else None  # 空文件也当不存在

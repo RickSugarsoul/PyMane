@@ -1,0 +1,22 @@
+# === 多模态 / 视频 ===
+multimodal
+video understanding
+video question answering
+long video
+video LLM
+video reasoning
+
+# === 音视频 ===
+audio-visual
+audio visual
+
+# === 用户新增方向(2026-05-11) ===
+counting
+fine-grained
+multi-agent
+agentic RL
+
+# === Baseline 相关 ===
+LLaVA
+VideoLLaMA
+Video-ChatGPT
