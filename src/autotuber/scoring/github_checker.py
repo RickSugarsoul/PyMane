@@ -82,7 +82,8 @@ async def check_github_alive(url: str) -> tuple[bool, Optional[str]]:
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(api_url, headers=headers)
     except httpx.HTTPError as e:
-        return False, f"网络错误: {e}"
+        err = str(e) or repr(e) or type(e).__name__
+        return False, f"网络错误({type(e).__name__}): {err}"
     
     if resp.status_code == 404:
         return False, "repo 不存在(可能私有或已删除)"
