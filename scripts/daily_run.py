@@ -137,7 +137,8 @@ async def step_deepread(cards, pkg, top_n: int, threshold: int):
         print(f"  📖 {paper.source_id} ({card.final_score:.0f}/100) · {paper.title[:55]}")
         try:
             deep = await reader.read(paper, ctx)
-            report_path = composer.compose(paper, deep)
+            report = composer.compose(deep)
+            report_path = Path(report.file_path)
             reports.append((paper, card, deep, report_path))
             print(f"     ✓ {report_path.name}")
         except Exception as e:
