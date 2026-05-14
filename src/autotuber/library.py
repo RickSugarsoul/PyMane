@@ -9,10 +9,10 @@ from typing import Optional
 from loguru import logger
 from sqlmodel import select
 
-from autotuber.db.models import Topic, get_session
+from autotuber.db.models import Topic, PaperScore, get_session
 from autotuber.sources.base import Paper
 
-from sqlalchemy import desc #asc?
+from sqlalchemy import desc, and_, exists, not_
 
 class PaperLibrary:
     """论文库的仓库类(Repository pattern)。"""
@@ -133,3 +133,83 @@ class PaperLibrary:
             s.commit()
             s.refresh(topic)
         return topic
+    
+    # ---- 多包评分相关 ----
+    
+    def list_unscored_by_package(
+        self,
+        package_name: str,
+        limit: Optional[int] = None,
+    ) -> list[Topic]:
+        """列出该包还没评分过的论文,按发现时间倒序。
+        
+        通过 NOT EXISTS 子查询过滤掉 paper_scores 表里已有该包记录的论文。
+        """
+        with get_session() as s:
+            score_exists = exists().where(
+                and_(
+                    PaperScore.paper_source == Topic.source,
+                    PaperScore.paper_source_id == Topic.source_id,
+                    PaperScore.package_name == package_name,
+                )
+            )
+            stmt = (
+                select(Topic)
+                .where(not_(score_exists))
+                .order_by(Topic.discovered_at.desc())
+            )
+            if limit:
+                stmt = stmt.limit(limit)
+            return list(s.exec(stmt))
+    
+    def save_package_score(
+        self,
+        source: str,
+        source_id: str,
+        package_name: str,
+        score: float,
+        reason: Optional[str] = None,
+    ) -> Optional[PaperScore]:
+        """UPSERT: 该包已评过分就更新,否则新增。"""
+        with get_session() as s:
+            stmt = select(PaperScore).where(
+                PaperScore.paper_source == source,
+                PaperScore.paper_source_id == source_id,
+                PaperScore.package_name == package_name,
+            )
+            existing = s.exec(stmt).first()
+            
+            if existing:
+                existing.score = score
+                existing.reason = reason
+                existing.scored_at = datetime.utcnow()
+                s.add(existing)
+                s.commit()
+                s.refresh(existing)
+                return existing
+            
+            new_score = PaperScore(
+                paper_source=source,
+                paper_source_id=source_id,
+                package_name=package_name,
+                score=score,
+                reason=reason,
+            )
+            s.add(new_score)
+            s.commit()
+            s.refresh(new_score)
+            return new_score
+    
+    def get_package_scores(
+        self,
+        source: str,
+        source_id: str,
+    ) -> dict[str, PaperScore]:
+        """返回某篇论文在所有包里的评分,key 是包名。"""
+        with get_session() as s:
+            stmt = select(PaperScore).where(
+                PaperScore.paper_source == source,
+                PaperScore.paper_source_id == source_id,
+            )
+            rows = list(s.exec(stmt))
+            return {row.package_name: row for row in rows}

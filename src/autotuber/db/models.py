@@ -8,6 +8,7 @@
 from datetime import datetime
 from typing import Optional
 from sqlmodel import SQLModel, Field, Session, create_engine
+from sqlalchemy import UniqueConstraint
 
 from autotuber.config import settings
 
@@ -128,6 +129,26 @@ _engine = create_engine(
     echo=False,
     pool_pre_ping=True,
 )
+
+class PaperScore(SQLModel, table=True):
+    """每个 (论文, 研究包) 的评分快照。允许多包同时持有不同分数。"""
+    __tablename__ = "paper_scores"
+    __table_args__ = (
+        UniqueConstraint(
+            "paper_source", "paper_source_id", "package_name",
+            name="uq_paper_package",
+        ),
+    )
+    
+    id: Optional[int] = Field(default=None, primary_key=True)
+    
+    paper_source: str = Field(index=True)
+    paper_source_id: str = Field(index=True)
+    package_name: str = Field(index=True)
+    
+    score: float
+    reason: Optional[str] = None
+    scored_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 def get_engine():
